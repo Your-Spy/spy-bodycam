@@ -95,7 +95,7 @@ $(document).ready(function () {
                 isRecording = true;
                 $('.HeadText').html('<i class="fa-solid fa-circle fa-fade bodyIcon" style="color: rgb(173, 8, 8);"></i>' + 'Recording Started');
                 $('.RecordInfo').fadeIn();
-                startRecording(data.hook, data.service);
+                startRecording();
                 recordingTimeout = setTimeout(() => {
                     if (isRecording) {
                         // Stop recording automatically after 30 seconds
@@ -287,60 +287,19 @@ let mediaRecorder;
 let audioStream;
 const canvasElement = document.querySelector('canvas');
 
-async function uploadBlob(videoBlob, hook, service) {
+function blobToBase64(blob) {
+    return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onloadend = () => resolve(reader.result.split(',')[1]);
+        reader.onerror = reject;
+        reader.readAsDataURL(blob);
+    });
+}
+
+async function uploadBlob(videoBlob) {
     $.post(`https://${GetParentResourceName()}/exitBodyCam`, '{}');
-    const formData = new FormData();
-    try {
-        let response, responseData;
-        if (service === 'fivemanage') {
-            formData.append('video', videoBlob);
-            response = await fetch('https://api.fivemanage.com/api/video', {
-                method: 'POST',
-                headers: {
-                    Authorization: hook,
-                },
-                body: formData,
-            });
-            if (!response.ok) {
-                throw new Error(`Failed to upload video to FiveManage: ${response.status}`);
-            }
-            responseData = await response.json();
-            $.post(`https://${GetParentResourceName()}/videoLog`, JSON.stringify({
-                vidurl: responseData.url
-            }));
-        } else if (service === 'fivemerr') {
-            formData.append('file', videoBlob, 'video.webm');
-            response = await fetch('https://api.fivemerr.com/v1/media/videos', {
-                method: 'POST',
-                headers: {
-                    Authorization: hook,
-                },
-                body: formData,
-            });
-            if (!response.ok) {
-                throw new Error(`Failed to upload video to Fivemerr: ${response.status}`);
-            }
-            responseData = await response.json();
-            $.post(`https://${GetParentResourceName()}/videoLog`, JSON.stringify({
-                vidurl: responseData.url
-            }));
-        } else if (service === 'discord') {
-            formData.append('file', videoBlob, 'video.webm');
-            response = await fetch(hook, {
-                method: 'POST',
-                body: formData,
-            });
-            if (!response.ok) {
-                throw new Error(`Failed to upload video to Discord: ${response.status}`);
-            }
-            responseData = await response.json();
-            $.post(`https://${GetParentResourceName()}/videoLog`, JSON.stringify({
-                vidurl: responseData.attachments[0].url
-            }));
-        }
-    } catch (error) {
-        console.error('^1[ERROR]:^3', error.message);
-    }
+    const video = await blobToBase64(videoBlob);
+    $.post(`https://${GetParentResourceName()}/uploadVideo`, JSON.stringify({ video }));
 }
 
 async function startMicrophoneCapture() {
@@ -353,7 +312,7 @@ async function startMicrophoneCapture() {
     }
 }
 
-async function startRecording(hook, service) {
+async function startRecording() {
     audioStream = await startMicrophoneCapture();
     if (!isRecording){
         if (audioStream) {
@@ -379,7 +338,7 @@ async function startRecording(hook, service) {
     mediaRecorder.onstop = async () => {
         const videoBlob = new Blob(videoChunks, { type: 'video/webm' });
         if (videoBlob.size > 0) {
-            uploadBlob(videoBlob, hook, service);
+            uploadBlob(videoBlob);
         }
         if (audioStream) {
             audioStream.getAudioTracks().forEach(track => track.stop());

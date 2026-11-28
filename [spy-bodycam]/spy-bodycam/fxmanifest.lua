@@ -15,8 +15,10 @@ shared_script {
 }
 
 server_script {
-  "server/**",
   '@oxmysql/lib/MySQL.lua',
+  'server/upload_config.lua',
+  'server/upload.js',
+  'server/server.lua',
 }
 
 client_script {

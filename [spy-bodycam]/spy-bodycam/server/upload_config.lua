@@ -4,6 +4,7 @@ Upload = Upload or {}
 
 Upload.ServiceUsed = 'discord'   -- discord | fivemanage | fivemerr
 Upload.Token = 'YOUR_TOKEN'      --  fivemanage or fivemerr | [*note - for discord webhook is to be changed below not here]
+Upload.MaxVideoSizeMB = 25       -- Bigger uploads are rejected by the server. Discord's free limit is 10 MB.
 
 -- FOR DISCORD LOGS
 Upload.DiscordLogs = {
