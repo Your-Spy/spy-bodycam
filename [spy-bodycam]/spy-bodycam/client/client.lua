@@ -93,11 +93,7 @@ RegisterNetEvent('spy-bodycam:startWatchingDashcam',function(netId)
     SetEntityInvincible(cache.ped, true) -- Set invincible
     NetworkSetEntityInvisibleToNetwork(cache.ped, true) -- Set invisibility
     SetEntityCoords(cache.ped, targetCoords.x, targetCoords.y, targetCoords.z - 100.0)
-    if Config.Framework == 'qb' then
-        TriggerServerEvent('spy-bodycam:server:ReqDecoyPed',GetPlayerDataCore().citizenid,goBackCoords)
-    elseif Config.Framework == 'esx' then 
-        TriggerServerEvent('spy-bodycam:server:ReqDecoyPed',GetPlayerDataCore().identifier,goBackCoords)
-    end
+    TriggerServerEvent('spy-bodycam:server:ReqDecoyPed')
     Wait(500)
     bodycam = CreateCam("DEFAULT_SCRIPTED_FLY_CAMERA", true)
     targetPed = NetworkGetEntityFromNetworkId(netId)
@@ -167,11 +163,7 @@ RegisterNetEvent('spy-bodycam:startWatching',function(targetId)
     SetEntityInvincible(cache.ped, true) -- Set invincible
     NetworkSetEntityInvisibleToNetwork(cache.ped, true) -- Set invisibility
     SetEntityCoords(cache.ped, targetCoords.x, targetCoords.y, targetCoords.z - 100.0)
-    if Config.Framework == 'qb' then
-        TriggerServerEvent('spy-bodycam:server:ReqDecoyPed',GetPlayerDataCore().citizenid,goBackCoords)
-    elseif Config.Framework == 'esx' then 
-        TriggerServerEvent('spy-bodycam:server:ReqDecoyPed',GetPlayerDataCore().identifier,goBackCoords)
-    end
+    TriggerServerEvent('spy-bodycam:server:ReqDecoyPed')
     Wait(500)
     local targetPlayer = GetPlayerFromServerId(targetId)
     targetPed = GetPlayerPed(targetPlayer)
@@ -766,11 +758,9 @@ RegisterNetEvent('spy-bodycam:client:deleteDecoyPed',function(plyId)
     end
 end)
 
-RegisterNetEvent('spy-bodycam:client:startRec',function(webhook,serviceUsed)
+RegisterNetEvent('spy-bodycam:client:startRec',function()
     SendNUIMessage({
         action = "toggle_record",
-        hook = webhook,
-        service = serviceUsed,
         recTiming = Config.RecordTime,
     })
     if Config.ForceViewCam then 
@@ -822,13 +812,12 @@ RegisterNUICallback('exitBodyCam', function(data, cb)
     SetTimecycleModifierStrength(1.0)
 end)
 
-RegisterNUICallback('videoLog', function(data, cb)
-    if data then 
-        local videoUrl = data.vidurl
-        local pos = GetEntityCoords(cache.ped)
-        local s1, s2 = GetStreetNameAtCoord(pos.x, pos.y, pos.z)
-        TriggerServerEvent('spy-bodycam:server:logVideoDetails', videoUrl,GetStreetNameFromHashKey(s1))
-    end
+RegisterNUICallback('uploadVideo', function(data, cb)
+    cb('ok')
+    if not data.video then return end
+    local pos = GetEntityCoords(cache.ped)
+    local streetHash = GetStreetNameAtCoord(pos.x, pos.y, pos.z)
+    TriggerLatentServerEvent('spy-bodycam:server:uploadVideo', 1000000, data.video, GetStreetNameFromHashKey(streetHash))
 end)
 
 RegisterNUICallback('deleteVideo', function(data, cb)
@@ -865,10 +854,8 @@ end
 
 function ToggleCarCam(netId, veh)
     if not GlobalState.CarsOnBodycam[netId] then 
-        local carPlate = GetVehicleNumberPlateText(veh)
         local carName = GetVehDisplayName(GetEntityModel(veh))
-        local carClass = GetVehicleClass(veh)
-        TriggerServerEvent('spy-bodycam:server:toggleListCars', true, netId, carPlate, carName,carClass)
+        TriggerServerEvent('spy-bodycam:server:toggleListCars', true, netId, carName, GetVehicleClass(veh))
     else
         TriggerServerEvent('spy-bodycam:server:toggleListCars', false, netId)
     end
